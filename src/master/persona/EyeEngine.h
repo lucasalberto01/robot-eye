@@ -41,8 +41,8 @@ public:
         from_ = a; to_ = shape(e); mid_ = a; split_ = .27f;
         uint32_t ms = 520;
         if (e == Sleep) { ms = 1600; mid_ = {4,2.8f,0,0,.4f,0}; split_ = .42f; }
-        else if (previous == Sleep) { ms = 950; mid_ = {4,2,0,0,.5f,0}; split_ = .45f; }
         else if (e == Surprise) { ms = 280; mid_ = {4,2,0,0,0,0}; split_ = .18f; }
+        else if (previous == Sleep) { ms = 950; mid_ = {4,2,0,0,.5f,0}; split_ = .45f; }
         else if (e == Happy) { ms = 600; mid_.h = smaller(a.h,1.5f); mid_.tilt = mid_.curve = 0; }
         else if (e == Angry) { ms = 550; mid_.h = smaller(a.h,2.5f); mid_.tilt = 0; }
         else { mid_.h = smaller(a.h,2.8f); mid_.tilt *= .4f; mid_.curve *= .4f; }
