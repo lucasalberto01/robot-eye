@@ -30,8 +30,8 @@ function setEmotion(e,manual=true){
  if(manual){$('demo').checked=false;react=null} if(e===emotion)return;
  let n=performance.now(),a=pose(n),b=poses[e],m=a.slice(),duration=520,split=.27;
  if(e==='sleep'){duration=1600;m=[4,2.8,0,0,.4,0];split=.42}
- else if(emotion==='sleep'){duration=950;m=[4,2,0,0,.5,0];split=.45}
  else if(e==='surprise'){duration=280;m=[4,2,0,0,0,0];split=.18}
+ else if(emotion==='sleep'){duration=950;m=[4,2,0,0,.5,0];split=.45}
  else if(e==='happy'){duration=600;m[1]=Math.min(a[1],1.5);m[2]=m[3]=0}
  else if(e==='angry'){duration=550;m[1]=Math.min(a[1],2.5);m[2]=0}
  else{m[1]=Math.min(a[1],2.8);m[2]*=.4;m[3]*=.4}
