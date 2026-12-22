@@ -21,5 +21,28 @@ int main() {
     int lit=0;for(auto row:f.rows)for(;row;row&=row-1)++lit;assert(lit<=12 && lit>0);
     e.reset(UINT32_MAX-100); e.setEmotion(EyeEngine::Happy,UINT32_MAX-50);
     assert(e.phase(700)==EyeEngine::Loop);
+    // Repeating a temporary expression must not erase the original return.
+    e.reset(0); e.setAutoBlink(false); e.setOrganic(false);
+    e.setEmotion(EyeEngine::Happy, 0);
+    e.update(700, f);
+    e.setEmotion(EyeEngine::Evil, 1000, 650);
+    e.setEmotion(EyeEngine::Evil, 1100, 650);
+    e.update(2100, f); assert(e.emotion() == EyeEngine::Evil);
+    e.update(2170, f); assert(e.emotion() == EyeEngine::Happy);
+
+    // Repeating after entry extends the hold; explicitly permanent wins.
+    e.setEmotion(EyeEngine::Evil, 3000, 650);
+    e.update(3600, f);
+    e.setEmotion(EyeEngine::Evil, 3900, 650);
+    e.update(4300, f); assert(e.emotion() == EyeEngine::Evil);
+    e.update(4550, f); assert(e.emotion() == EyeEngine::Happy);
+    e.setEmotion(EyeEngine::Evil, 5000, 650);
+    e.setEmotion(EyeEngine::Evil, 5100);
+    e.update(7000, f); assert(e.emotion() == EyeEngine::Evil);
+
+    // A second startle must not make a temporary surprise permanent.
+    e.reset(0); e.setAutoBlink(false); e.setOrganic(false);
+    e.startle(100); e.startle(200);
+    e.update(1280, f); assert(e.emotion() == EyeEngine::Neutral);
     std::puts("RobotEyes animation checks passed");
 }

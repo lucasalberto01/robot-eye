@@ -5,6 +5,14 @@
 
 #include "../config.h"
 
+// Older local configs may not define these optional pins.
+#ifndef SERVO_CAM_TITL
+#define SERVO_CAM_TITL -1
+#endif
+#ifndef SERVO_CAM_PAN
+#define SERVO_CAM_PAN -1
+#endif
+
 Servo tiltControl;
 Servo panControl;
 
@@ -12,22 +20,22 @@ CamControl::CamControl() {
 }
 
 void CamControl::setup() {
-    tiltControl.attach(SERVO_CAM_TITL);
-    panControl.attach(SERVO_CAM_PAN);
+    if (SERVO_CAM_TITL >= 0) tiltControl.attach(SERVO_CAM_TITL);
+    if (SERVO_CAM_PAN >= 0) panControl.attach(SERVO_CAM_PAN);
     setCenter();
 }
 
 void CamControl::setCamTilt(int angle) {
-    tiltControl.write(checkLimit(angle));
+    if (SERVO_CAM_TITL >= 0 && tiltControl.attached()) tiltControl.write(checkLimit(angle));
 }
 
 void CamControl::setCamPan(int angle) {
-    panControl.write(checkLimit(angle));
+    if (SERVO_CAM_PAN >= 0 && panControl.attached()) panControl.write(checkLimit(angle));
 }
 
 void CamControl::setCenter() {
-    tiltControl.write(90);
-    panControl.write(90);
+    setCamTilt(90);
+    setCamPan(90);
 }
 
 int CamControl::checkLimit(int angle) {
@@ -41,6 +49,8 @@ int CamControl::checkLimit(int angle) {
 }
 
 void CamControl::test() {
+    if ((SERVO_CAM_TITL < 0 || !tiltControl.attached()) &&
+        (SERVO_CAM_PAN < 0 || !panControl.attached())) return;
     for (int i = 0; i < 180; i++) {
         setCamTilt(i);
         setCamPan(i);

@@ -34,8 +34,19 @@ public:
         return p < split_ ? mix(from_, mid_, ease(p/split_)) : mix(mid_, to_, ease((p-split_)/(1-split_)));
     }
     void setEmotion(Emotion e, uint32_t now, uint16_t hold = 0) {
+        if (e == emotion_) {
+            // A permanent command cancels a pending return. Repeating a
+            // temporary command preserves the original emotion and restarts
+            // its hold after any remaining part of the entry transition.
+            if (!hold) returning_ = false;
+            else if (returning_) {
+                const uint32_t elapsed = now - start_;
+                const uint32_t remaining = elapsed < duration_ ? duration_ - elapsed : 0;
+                returnAt_ = now + remaining + scaled(hold);
+            }
+            return;
+        }
         returning_ = false;
-        if (e == emotion_) return;
         Pose a = pose(now);
         Emotion previous = emotion_;
         from_ = a; to_ = shape(e); mid_ = a; split_ = .27f;

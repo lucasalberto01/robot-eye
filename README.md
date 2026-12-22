@@ -59,12 +59,12 @@ Open [simulator/index.html](simulator/index.html) locally in your browser (no se
 
 ### ESP32 firmware
 
-Create your local config files from the repository's existing config samples, then use PlatformIO:
+Copy `src/master/config.sample.h` to `src/master/config.h` (or keep your local configuration), then use PlatformIO:
 
     pio run -e esp32dev
     pio run -e esp32dev -t upload
 
-Use your actual pin assignments. The existing master branch has external dependencies and may require updating their configuration for current toolchains. The animation engine has been tested natively, but the complete firmware, display orientation and physical robot have not been tested.
+Before uploading, configure actual motor, display and optional servo GPIOs, Wi-Fi and host settings. Servo pins default to disabled (-1), including in older configurations without these definitions. The master build uses the pinned ESP32 platform 6.12.0 (Arduino 2.0.17) and ESP32-compatible AsyncTCP. The camera-board environment is unchanged. Physical display orientation, connectivity and robot hardware still require testing.
 
 The engine renders a 16-byte binary framebuffer, updates at up to ~60 FPS using millis(), and sends only changed frames. Emotion, gaze and blink have independent timing. Expression transitions use Exit / Enter / Loop, easing and anticipation; gaze uses a small overshoot. Commands interrupt transitions from the current interpolated pose. Sleep/wake have their own durations. The text scroller retains a bounded copy of messages (127 bytes), does not block and restores rendering when done.
 
@@ -83,5 +83,6 @@ Send these through the existing robot WebSocket command channel:
 
     g++ -std=c++11 -Wall -Wextra -Werror test/native/test_eye_engine.cpp -o /tmp/roboteyes-test
     /tmp/roboteyes-test
+    node test/simulator/test_startle.js
 
 The simulator is a JavaScript port of the procedural poses and timing, not a byte-for-byte firmware emulator.

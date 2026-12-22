@@ -44,7 +44,7 @@ function blink(n){blinkStart=n;blinkDuration=280/speed;nextBlink=n+2600+Math.ran
 Object.keys(labels).forEach(e=>{let b=document.createElement('button');b.textContent=labels[e];b.dataset.emotion=e;b.classList.toggle('active',e==='idle');b.onclick=()=>setEmotion(e);$('emotions').append(b)});
 [['↖',-1.5,-1],['↑',0,-1],['↗',1.5,-1],['←',-2,0],['Centro',0,0],['→',2,0],['↙',-1.5,1],['↓',0,1],['↘',1.5,1]].forEach(([name,x,y])=>{let b=document.createElement('button');b.textContent=name;b.dataset.gaze=x+','+y;b.classList.toggle('active',x===0&&y===0);b.onclick=()=>look(x,y);$('gazes').append(b)});
 $('blink').onclick=()=>blink(performance.now());$('wake').onclick=()=>{setEmotion('idle');look(0,0)};
-$('startle').onclick=()=>{let prev=emotion==='sleep'?'idle':emotion;setEmotion('surprise');react={at:performance.now()+1180/speed,prev}};
+$('startle').onclick=()=>{if(emotion==='surprise')return;let prev=emotion==='sleep'?'idle':emotion;setEmotion('surprise');react={at:performance.now()+1180/speed,prev}};
 $('speed').oninput=e=>{speed=+e.target.value;$('speedLabel').textContent=speed+'×'};$('demo').onchange=()=>{nextDemo=0;react=null};
 const seq=['idle','happy','thinking','confused','surprise','angry','sad','tired','sleep','idle'];
 function draw(n){
