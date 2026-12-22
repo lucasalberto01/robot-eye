@@ -28,6 +28,13 @@
 #define MOTOR_M2_EN 26
 
 /*
+ * OPTIONAL CAMERA SERVOS
+ * Set your actual GPIOs to enable; -1 leaves each servo disabled.
+ */
+#define SERVO_CAM_TITL -1
+#define SERVO_CAM_PAN -1
+
+/*
  * DISPLAY CONFIGURATION
  */
 

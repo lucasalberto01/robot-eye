@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RobotEyes — simulador 16 × 8</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#171819;color:#e9e9e9}body{max-width:650px;margin:32px auto;padding:0 16px}h1{font-size:24px;margin:0 0 18px}h2{font-size:14px;margin:20px 0 8px}canvas{display:block;width:100%;aspect-ratio:2/1}.panel{background:#111314;border:1px solid #343637;border-radius:15px;padding:14px}.status{display:flex;justify-content:space-between;color:#aaa;font:11px monospace;margin-top:8px}.buttons,.track{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}button,.stage{font:inherit;color:inherit;background:#202224;border:1px solid #404244;border-radius:8px;padding:10px;cursor:pointer}button.active,.stage.active{background:#443336;border-color:#e65858}.stage{text-align:center;font-size:12px;cursor:default}progress,input[type=range]{width:100%;accent-color:#e65858}label{display:flex;align-items:center;justify-content:space-between;margin:13px 0}small{color:#aaa;line-height:1.5}
+</style>
+<h1>RobotEyes — simulador 16 × 8</h1>
+<div class="panel"><canvas id="matrix" width="640" height="320" aria-label="Matriz LED 16 por 8"></canvas><div class="status"><span>128 LEDs · V4</span><span id="emotionName">NORMAL</span></div></div>
+<h2>Expressão emocional</h2><div class="buttons" id="emotions"></div>
+<h2>Direção do olhar</h2><div class="buttons" id="gazes"></div>
+<h2>Ações especiais</h2><div class="buttons"><button id="blink">Piscar</button><button id="startle">Levar susto</button><button id="wake">Acordar</button></div>
+<h2>Máquina de estados</h2><div class="track"><div class="stage" id="exit">EXIT — Saída</div><div class="stage" id="enter">ENTER — Entrada</div><div class="stage active" id="loop">LOOP — Permanência</div></div><progress id="progress" max="1" value="1"></progress>
+<label>Velocidade <strong id="speedLabel">1×</strong></label><input id="speed" type="range" min=".25" max="2" step=".25" value="1">
+<label>Comportamento espontâneo <input id="organic" type="checkbox" checked></label>
+<label>Simulação de intensidade individual (PWM) <input id="pwm" type="checkbox"></label>
+<label>Demonstração automática <input id="demo" type="checkbox"></label>
+<small>Modo padrão: LEDs binários, como no MAX7219. PWM individual é apenas uma opção visual do simulador.</small>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),ctx=$('matrix').getContext('2d');
+const poses={idle:[4,4,0,0,0,0],happy:[4,2,0,-1.5,0,0],sad:[4,3,-.65,0,.6,0],angry:[5,3,.75,0,0,0],surprise:[5,6,0,0,-.2,0],sleep:[5,.85,0,0,1,0],thinking:[3.5,3,0,0,-.5,.7],confused:[4,4,-.2,0,0,1],tired:[4,2.4,0,0,.7,0]};
+const labels={idle:'Normal',happy:'Feliz',sad:'Triste',angry:'Bravo',surprise:'Surpreso',sleep:'Dormindo',thinking:'Pensando',confused:'Confuso',tired:'Cansado'};
+const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+let emotion='idle',speed=1,gaze=[0,0],gazeFrom=[0,0],gazeTo=[0,0],gazeStart=0,gazeDuration=330;
+let tr={from:poses.idle,to:poses.idle,mid:poses.idle,start:0,duration:0,split:.27};
+let blinkStart=-10000,blinkDuration=280,nextBlink=3500,nextGaze=7000,nextDemo=0,react=null,gazeReturn=0,demoIndex=0;
+const progress=n=>tr.duration?clamp((n-tr.start)/tr.duration):1;
+function pose(n){let p=progress(n);return p<tr.split?mix(tr.from,tr.mid,ease(p/tr.split)):mix(tr.mid,tr.to,ease((p-tr.split)/(1-tr.split)))}
+function setEmotion(e,manual=true){
+ if(manual){$('demo').checked=false;react=null} if(e===emotion)return;
+ let n=performance.now(),a=pose(n),b=poses[e],m=a.slice(),duration=520,split=.27;
+ if(e==='sleep'){duration=1600;m=[4,2.8,0,0,.4,0];split=.42}
+ else if(e==='surprise'){duration=280;m=[4,2,0,0,0,0];split=.18}
+ else if(emotion==='sleep'){duration=950;m=[4,2,0,0,.5,0];split=.45}
+ else if(e==='happy'){duration=600;m[1]=Math.min(a[1],1.5);m[2]=m[3]=0}
+ else if(e==='angry'){duration=550;m[1]=Math.min(a[1],2.5);m[2]=0}
+ else{m[1]=Math.min(a[1],2.8);m[2]*=.4;m[3]*=.4}
+ tr={from:a,to:b,mid:m,start:n,duration:duration/speed,split};emotion=e;
+ $('emotionName').textContent=labels[e].toUpperCase();document.querySelectorAll('[data-emotion]').forEach(b=>b.classList.toggle('active',b.dataset.emotion===e))
+}
+function sampleGaze(n){let t=clamp((n-gazeStart)/gazeDuration),k=ease(t)+.18*Math.sin(Math.PI*t)*t;return [gazeFrom[0]+(gazeTo[0]-gazeFrom[0])*k,gazeFrom[1]+(gazeTo[1]-gazeFrom[1])*ease(t)]}
+function look(x,y,manual=true,hold=0){if(manual)$('demo').checked=false;let n=performance.now();gazeFrom=sampleGaze(n);gazeTo=[x,y];gazeStart=n;gazeDuration=330/speed;gazeReturn=hold?n+gazeDuration+hold/speed:0;nextGaze=n+8000;document.querySelectorAll('[data-gaze]').forEach(b=>b.classList.toggle('active',b.dataset.gaze===x+','+y))}
+function blink(n){blinkStart=n;blinkDuration=280/speed;nextBlink=n+2600+Math.random()*3500}
+Object.keys(labels).forEach(e=>{let b=document.createElement('button');b.textContent=labels[e];b.dataset.emotion=e;b.classList.toggle('active',e==='idle');b.onclick=()=>setEmotion(e);$('emotions').append(b)});
+[['↖',-1.5,-1],['↑',0,-1],['↗',1.5,-1],['←',-2,0],['Centro',0,0],['→',2,0],['↙',-1.5,1],['↓',0,1],['↘',1.5,1]].forEach(([name,x,y])=>{let b=document.createElement('button');b.textContent=name;b.dataset.gaze=x+','+y;b.classList.toggle('active',x===0&&y===0);b.onclick=()=>look(x,y);$('gazes').append(b)});
+$('blink').onclick=()=>blink(performance.now());$('wake').onclick=()=>{setEmotion('idle');look(0,0)};
+$('startle').onclick=()=>{if(emotion==='surprise')return;let prev=emotion==='sleep'?'idle':emotion;setEmotion('surprise');react={at:performance.now()+1180/speed,prev}};
+$('speed').oninput=e=>{speed=+e.target.value;$('speedLabel').textContent=speed+'×'};$('demo').onchange=()=>{nextDemo=0;react=null};
+const seq=['idle','happy','thinking','confused','surprise','angry','sad','tired','sleep','idle'];
+function draw(n){
+ if(react&&n>=react.at){let r=react;react=null;setEmotion(r.prev,false)}
+ if($('demo').checked&&n>=nextDemo){setEmotion(seq[demoIndex%seq.length],false);look(demoIndex%3===0?-1.5:demoIndex%3===1?1.5:0,0,false);demoIndex++;nextDemo=n+3000/speed}
+ if(gazeReturn&&n>=gazeReturn)look(0,0,false);
+ let p=progress(n),a=pose(n);
+ if($('organic').checked&&emotion!=='sleep'&&p===1){if(n>=nextBlink)blink(n);if(n>=nextGaze&&emotion==='idle'&&!$('demo').checked)look(Math.random()>.5?1:-1,0,false,1500)}
+ gaze=sampleGaze(n);
+ let bt=(n-blinkStart)/blinkDuration,closure=bt>=0&&bt<1?bt<.36?ease(bt/.36):1-ease((bt-.36)/.64):0;
+ ctx.fillStyle='#111314';ctx.fillRect(0,0,640,320);
+ for(let y=0;y<8;y++)for(let x=0;x<16;x++){
+ let light=0;for(let i=0;i<2;i++){let dx=x-(3.5+8*i+gaze[0]),center=3.5+a[4]+gaze[1]+a[5]*(i===0?-.6:.6),dy=y-center,w=a[0]/2,h=Math.max(.52,a[1]/2*(1-.95*closure));if(h<.65)dy=y-Math.round(center);let cy=dy-a[2]*dx*(i===0?1:-1)-a[3]*(dx/w)**2;let d=Math.min(w+.04-Math.abs(dx),h+.04-Math.abs(cy));if(h>1.7)d=Math.min(d,(w+h-.65-Math.abs(dx)-Math.abs(cy))*.7);light=Math.max(light,clamp(d+.5))}
+ if(!$('pwm').checked)light=light>=.5?1:0;let cx=20+x*40,cy=20+y*40;
+ ctx.beginPath();ctx.arc(cx,cy,17,0,Math.PI*2);ctx.fillStyle='#080909';ctx.fill();ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.fillStyle='#302124';ctx.fill();
+ if(light){ctx.save();ctx.globalAlpha=light;ctx.shadowColor='#ff2020';ctx.shadowBlur=14;ctx.fillStyle='#ff3939';ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#ff8888';ctx.beginPath();ctx.arc(cx-2,cy-3,6,0,Math.PI*2);ctx.fill();ctx.restore()}
+ }
+ let stage=p===1?'loop':p<tr.split?'exit':'enter';['exit','enter','loop'].forEach(s=>$(s).classList.toggle('active',s===stage));$('progress').value=p;requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw);
+})();
+</script>
+</html>
